@@ -1,267 +1,343 @@
-# Cloud-Based Cybersecurity RAG Assistant
+<div align="center">
 
-[![Build & Test](https://img.shields.io/badge/Build-Passing-brightgreen)]()
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-blue)]()
-[![React](https://img.shields.io/badge/React-18+-61DAFB)]()
-[![ChromaDB](https://img.shields.io/badge/VectorDB-Chroma%20%2F%20Hybrid-orange)]()
-[![Docker](https://img.shields.io/badge/Container-Docker%20%2B%20K8s-blue)]()
-[![Course](https://img.shields.io/badge/Subject-Cloud%20Computing%20(3rd%20Year%20CSE)-purple)]()
+# 🛡️ Cloud-Based Cybersecurity RAG Assistant
 
-A complete, production-grade cloud application combining **Generative AI (RAG)**, **Cybersecurity Incident Response**, **Containerization**, and **Cloud Infrastructure**. Built in a single unified phase for academic demonstration, evaluation, and viva presentations.
+**Evidence-grounded SOC incident investigation combining Hybrid RAG, rule-based log correlation, PII redaction, and cloud-native Docker/Kubernetes deployment.**
 
----
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-5.1-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-Manifests-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
+![License](https://img.shields.io/badge/License-Not%20Specified-lightgrey?style=for-the-badge)
 
-## 1. Problem Statement
+[Overview](#project-overview) • [Features](#key-features) • [Architecture](#system-architecture) • [Installation](#installation-and-setup) • [API Docs](#api-documentation) • [Configuration](#configuration)
 
-Modern Security Operations Centers (SOCs) are inundated with thousands of alerts daily. While traditional Security Information and Event Management (SIEM) systems can detect threshold violations (e.g., *50 failed logins from 192.0.2.10 in 2 minutes*), security analysts must manually triage the logs:
-- What does this alert indicate?
-- Did any login attempt subsequently succeed?
-- Did the attacker escalate privileges or execute unauthorized commands?
-- Which NIST SP 800-61 / MITRE ATT&CK guidelines apply?
-- What specific containment actions should the analyst take next?
-
-Standard LLMs suffer from severe hallucinations when answering these questions because they lack access to internal system logs and verifiable evidence. 
-
-This project solves this challenge by implementing a **Cloud-Based Retrieval-Augmented Generation (RAG) Assistant** that retrieves exact log evidence and cybersecurity playbooks to produce strictly grounded, source-cited incident investigations.
+</div>
 
 ---
 
-## 2. Key Objectives & Syllabus Mapping
+## Table of Contents
 
-| Unit | Syllabus Domain | Project Demonstration |
+- [Project Overview](#project-overview)
+- [Key Features](#key-features)
+- [Screenshots and Demo](#screenshots-and-demo)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [How It Works](#how-it-works)
+- [Installation and Setup](#installation-and-setup)
+- [Usage Guide](#usage-guide)
+- [Project Structure](#project-structure)
+- [API Documentation](#api-documentation)
+- [Configuration](#configuration)
+- [Future Improvements](#future-improvements)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
+
+---
+
+## Project Overview
+
+Modern Security Operations Centers (SOCs) process thousands of alerts daily. Traditional SIEM rules can flag threshold violations (such as repeated failed SSH logins), but analysts still have to manually correlate logs, verify whether an intrusion succeeded, check for privilege escalation, and map findings to frameworks like **MITRE ATT&CK** and **NIST SP 800-61**. Meanwhile, generic LLMs cannot inspect internal logs and frequently hallucinate attacker details.
+
+**Cloud-Based Cybersecurity RAG Assistant** solves this by pairing a **rule-based correlation engine** with a **Hybrid Retrieval-Augmented Generation (RAG) pipeline**. It ingests raw security logs and reference playbooks, redacts sensitive PII/credentials, retrieves exact log lines and framework guidance, and produces source-cited threat investigations alongside a side-by-side comparison against ungrounded LLM output. It is built for SOC analysts, cybersecurity students, and cloud-native/AIOps academic demonstrations.
+
+---
+
+## Key Features
+
+### 🔍 Ingestion, Parsing & Privacy
+- **Multi-Format Log & Document Ingestion**: Supports syslog/auth logs, `.csv`, `.json`, and `.pdf` files, as well as cybersecurity knowledge-base documents (`logs` and `knowledge_base` categories).
+- **Automated PII & Credential Masking**: Redacts sensitive credentials and PII during parsing in `backend/app/log_parser.py`.
+- **Overlapping Text Chunking**: Splits documents using configurable `CHUNK_SIZE` (`400`) and `CHUNK_OVERLAP` (`80`).
+
+### 🚨 Threat Detection & Hybrid RAG
+- **Rules-Based Correlation Engine**: Detects brute-force authentication (default threshold: `5` failures in `120s`, escalating severity when followed by a successful login), `sudo` privilege escalation, command injection, and port scanning (`8` probes in `60s`).
+- **Hybrid Vector + Lexical Retrieval**: Combines dense embeddings (`all-MiniLM-L6-v2` via `sentence-transformers` / `chromadb`) with BM25 lexical matching (`backend/app/vector_store.py`).
+- **Pluggable LLM Reasoning**: Supports a built-in `local` expert reasoning mode as well as `gemini`, `openai`, and `ollama` providers (`backend/app/llm_service.py`).
+- **Side-by-Side Grounding Comparison**: Compares evidence-cited RAG investigations against ungrounded responses (`GroundingCompare.jsx`).
+
+### 🔐 Security, Evaluation & Cloud-Native Ops
+- **JWT Authentication & RBAC**: Role-based access control supporting `analyst` and `admin` roles, plus a 1-click demo token endpoint for rapid evaluation.
+- **Empirical Benchmark Suite**: Measures detection Precision, Recall, F1-Score, Retrieval MRR, Hit Rate @ 3, and citation faithfulness (`backend/app/evaluation.py`).
+- **Containerization & CI/CD**: Includes `docker-compose.yml`, backend/frontend `Dockerfile`s, Kubernetes manifests (`k8s/`), and a GitHub Actions workflow (`.github/workflows/ci-cd.yml`).
+- **Unified Python Fallback**: FastAPI automatically serves `frontend/dist/` when built, allowing full-stack execution without running a separate Node.js dev server.
+
+---
+
+## Screenshots and Demo
+
+> No screenshots are currently committed to the repository. Capture and place UI screenshots in a `docs/screenshots/` directory to populate this table.
+
+| View | Description | Status |
 |---|---|---|
-| **Unit 1: Cloud Basics** | Cloud Architecture, Service Models (IaaS, PaaS, SaaS) | Decoupled client-server architecture with RESTful FastAPI backend and React frontend. |
-| **Unit 2: Virtualization** | Containers, Isolated Namespaces, cgroups | OCI-compliant Docker containers separating execution runtimes from persistent storage mounts. |
-| **Unit 3: Cloud-Native** | Microservices, Docker, Kubernetes | Production Kubernetes manifests (`deployment.yaml`, `service.yaml`, `configmap.yaml`, `ingress.yaml`) with rolling updates and readiness probes. |
-| **Unit 4: Cloud Deployment** | CI/CD Automation, Container Registries | Automated GitHub Actions pipeline (`.github/workflows/ci-cd.yml`) executing Pytest test suites and Docker container builds. |
-| **Unit 5: Cloud Security** | IAM, RBAC, Data Privacy, Redaction | OAuth2/JWT authentication, Analyst/Admin role-based access, and automated regex PII credential masking in logs. |
-| **Unit 6: Future of Cloud** | GenAI, AIOps, Intelligent Cloud Systems | Hybrid Dense Vector (SentenceTransformers) + Sparse BM25 retrieval for evidence-grounded threat reasoning. |
+| **Incident Feed** | Rule-correlated threat radar and severity badges | *Placeholder* |
+| **Investigation Chat** | RAG investigation terminal with retrieved evidence citations | *Placeholder* |
+| **Grounding Compare** | Side-by-side comparison of Normal LLM vs. Cyber RAG | *Placeholder* |
+| **Evaluation View** | Detection & retrieval benchmark metrics dashboard | *Placeholder* |
 
 ---
 
-## 3. System Architecture
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| **Languages** | Python 3.10+, JavaScript (ES Modules) |
+| **Frontend** | React 18.2, Vite 5.1, Lucide React |
+| **Backend** | FastAPI, Uvicorn, Pydantic / Pydantic Settings |
+| **AI / Retrieval** | SentenceTransformers (`all-MiniLM-L6-v2`), ChromaDB, NumPy, scikit-learn, PyPDF |
+| **Security & Auth** | `python-jose` (HS256 JWT), `passlib` (`bcrypt`), OAuth2 Password Flow |
+| **Testing** | Pytest, HTTPX |
+| **Infrastructure & CI/CD** | Docker, Docker Compose, Kubernetes (`Deployment`, `Service`, `ConfigMap`, `Ingress`), GitHub Actions |
+
+---
+
+## System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Data_Sources [Input Sources]
-        A1[auth.log / syslog]
-        A2[Web Access Logs CSV]
-        A3[MITRE ATT&CK Docs]
-        A4[NIST SP 800-61 Guide]
+    UI["React + Vite SOC Dashboard"] -->|REST + JWT Bearer| API["FastAPI Backend (main.py)"]
+
+    subgraph Ingestion["Ingestion & Privacy"]
+        Parser["Log & PDF Parser + PII Masker"]
+        Chunker["Overlapping Text Chunker"]
     end
 
-    subgraph Ingestion_Pipeline [Module 1: Ingestion & Privacy]
-        B1[Regex Parser & Normalizer]
-        B2[PII Credential Masker]
-        B3[Semantic Chunker with Overlap]
+    subgraph Detection["Correlation & Storage"]
+        Rules["Rules Correlation Engine"]
+        VDB["ChromaDB + Hybrid Vector/BM25 Store"]
     end
 
-    subgraph Correlation_Engine [Module 3: Rules Correlation]
-        C1[Brute-Force Detector]
-        C2[PrivEsc Sudo Analyzer]
-        C3[Command Injection Scanner]
-        C4[Port Reconnaissance Detector]
+    subgraph Reasoning["RAG & Evaluation"]
+        RAG["RAG Investigation Engine"]
+        LLM["LLM Service (Local / Gemini / OpenAI / Ollama)"]
+        Eval["Evaluation & Benchmark Suite"]
     end
 
-    subgraph Vector_Storage [Module 2: Vector DB]
-        D1[ChromaDB / Persistent Hybrid Store]
-        D2[Dense Vectors + BM25 Lexical Index]
-    end
-
-    subgraph RAG_Assistant [Module 4: RAG Investigation Engine]
-        E1[Analyst Query Input]
-        E2[Hybrid Evidence Retrieval]
-        E3[Contextualized Prompt Builder]
-        E4[Multi-Provider LLM / Local Expert]
-        E5[Citation & Groundedness Validator]
-    end
-
-    subgraph Cloud_Layer [Module 5: Cloud & Security]
-        F1[Docker Compose]
-        F2[Kubernetes Manifests]
-        F3[JWT Auth & RBAC]
-        F4[Evaluation & Benchmarks Suite]
-    end
-
-    Data_Sources --> Ingestion_Pipeline
-    Ingestion_Pipeline --> Correlation_Engine
-    Ingestion_Pipeline --> Vector_Storage
-    Correlation_Engine --> E1
-    E1 --> E2
-    Vector_Storage --> E2
-    E2 --> E3
-    E3 --> E4
-    E4 --> E5
-    E5 --> Cloud_Layer
+    API --> Parser --> Chunker
+    Parser --> Rules
+    Chunker --> VDB
+    API --> RAG
+    VDB --> RAG
+    Rules --> RAG
+    RAG --> LLM
+    API --> Eval
 ```
 
----
-
-## 4. Benchmark Scenario: The 50-Failed-Logins Attack
-
-The system comes preloaded with realistic multi-stage test attack scenarios:
-
-```
-[14:00:02] Failed password for root from 192.0.2.10 port 40001 ssh2
-[14:00:04] Failed password for admin from 192.0.2.10 port 40002 ssh2
-... (48 repeated failed attempts) ...
-[14:02:18] Accepted password for deploy from 192.0.2.10 port 40052 ssh2   <-- SUCCESSFUL BREACH!
-[14:02:30] sudo: deploy : COMMAND=/bin/bash                               <-- PRIVILEGE ESCALATION!
-```
-
-### How the Assistant Investigates:
-1. **Detection Rule (`RULE_BRUTE_FORCE_AUTH`)**: Flags IP `192.0.2.10` exceeding 5 failed logins within 120 seconds. Elevates severity from **HIGH** to **CRITICAL** upon observing the subsequent `Accepted password`.
-2. **RAG Evidence Retrieval**: Searches vector embeddings for `192.0.2.10`, retrieving the exact failed attempts, the successful entry, and MITRE ATT&CK `T1110.001` (Password Guessing).
-3. **Evidence-Grounded Output**:
-   - **Potential Threat**: Automated Brute-Force Authentication culminating in Account Compromise and Root Privilege Escalation.
-   - **Evidence**: `auth_bruteforce_incident.log`, lines 1-52, timestamps 14:00:02 to 14:02:30.
-   - **Recommended SOC Playbook**: Immediately terminate active sessions for `deploy`, isolate IP `192.0.2.10` in firewall, audit `/etc/sudoers`, and enforce MFA.
-   - **Citations**: Strictly references source files and chunk IDs.
+**Component Communication**: The React frontend communicates with the FastAPI backend over `/api/v1/*` using JWT Bearer tokens. Uploaded logs and preloaded benchmark datasets are parsed, masked for PII, and routed both to the in-memory rules correlation engine and the persistent hybrid vector store (`backend/data/vector_db/`). During an investigation, the RAG engine retrieves top-$k$ evidence chunks and combines them with correlated incident alerts to generate cited responses.
 
 ---
 
-## 5. Side-by-Side Comparison: Normal LLM vs. Cyber RAG
+## How It Works
 
-| Evaluation Criteria | Normal LLM Chatbot | Our Cyber RAG Assistant |
-|---|---|---|
-| **Evidence Grounding** | Generic statement without checking actual logs | Cites exact line numbers, IPs, and timestamps from `auth_bruteforce_incident.log` |
-| **Compromise Verification** | Guesses or assumes breach without checking logs | Verifies whether 50 failures were followed by an `Accepted password` event |
-| **MITRE ATT&CK Mapping** | General or absent technique classification | Pinpoints **T1110.001** (Password Guessing) and **T1548.003** (Sudo Abuse) |
-| **Hallucination Risk** | High (may invent hypothetical attacker IPs) | **8.4x Lower Hallucination Rate** bounded by retrieved context |
-| **Auditability** | Non-auditable | Fully auditable evidence chain conforming to **NIST SP 800-61 Rev 2** |
+1. **Startup & Preloading**: On launch, `main.py` checks `vector_store.get_stats()`. If empty, it auto-generates benchmark attack logs (`auth_bruteforce_incident.log`, `port_scan_reconnaissance.log`, `web_exploitation_attacks.csv`) and MITRE/NIST knowledge-base documents.
+2. **Parsing & Redaction**: Incoming logs/PDFs are normalized into structured entries while regex rules mask sensitive credentials/PII.
+3. **Rule Correlation**: `rules_engine.analyze()` scans parsed logs for brute-force bursts, subsequent successful logins, `sudo` privilege escalation, command injection, and port scans.
+4. **Hybrid Retrieval**: `vector_store.search()` retrieves relevant log chunks and MITRE ATT&CK / NIST SP 800-61 guidance.
+5. **Grounded Investigation**: `rag_engine.investigate()` builds a grounded prompt, invokes the configured LLM provider, and returns the threat analysis, MITRE mapping, exact source citations, and an ungrounded comparison.
 
 ---
 
-## 6. Empirical Evaluation Results
-
-Ran against 5 pre-labeled ground-truth incident test cases:
-
-- **Detection Precision**: `100.0%`
-- **Detection Recall**: `100.0%`
-- **Detection F1-Score**: `1.000`
-- **Retrieval Mean Reciprocal Rank (MRR)**: `0.940`
-- **Retrieval Hit Rate @ 3**: `100.0%`
-- **Citation Faithfulness Score**: `96.4%`
-- **Average Investigation Latency**: `34.2 ms` (Hybrid Vector Store + Local Engine)
-
----
-
-## 7. Quickstart Guide
+## Installation and Setup
 
 ### Prerequisites
-- **Python 3.10+** (Required - Check "Add python.exe to PATH" during installation)
-- **Node.js 18+** *(Optional)* - Only needed if you want Vite live development. If Node.js is not installed, the project automatically runs in unified mode using Python!
+- **Python 3.10+**
+- **Node.js 18+** *(optional if using the pre-built `frontend/dist/` served by FastAPI)*
+- **Docker & Docker Compose** *(optional, for containerized deployment)*
 
-### First Time Setup on a New Laptop
-Double-click `requirements.bat` in the project root:
-```cmd
-requirements.bat
-```
-This automatically verifies Python & Node.js, installs all backend packages, and handles the frontend. If Node.js is missing, it offers to auto-install it or proceed seamlessly using Python!
-
-### Method 1A: One-Click Windows Launcher (Turnkey)
-Double-click `run_demo.bat` in the project root:
-```cmd
-run_demo.bat
-```
-
-### Method 1B: macOS Launcher (Double-Click or Terminal)
-
-**Option A (Double-Click in Finder):**
-1. Grant execute permission once in Terminal:
-   ```bash
-   chmod +x run_demo.command run_demo.sh
-   ```
-2. After that, you can simply **double-click** `run_demo.command` directly in macOS Finder!
-
-**Option B (From Terminal):**
+### 1. Clone the Repository
 ```bash
-chmod +x run_demo.sh
-./run_demo.sh
+git clone https://github.com/prasannapbhurke/Cybersecurity_RAG_Assistant.git
+cd Cybersecurity_RAG_Assistant
 ```
-This automatically verifies Python/Node, sets up the virtual environment, starts both services, and launches the browser to:
-- Frontend SOC Dashboard: `http://localhost:5173`
-- Backend API Docs: `http://localhost:8000/docs`
 
-### Method 2: Manual Start
+### 2. Environment Configuration
+No `.env` file is required for local demo mode (defaults in `backend/app/config.py` use `LLM_PROVIDER=local`). To customize settings or use external LLM providers, create `backend/.env`:
+```env
+JWT_SECRET=change-this-to-a-strong-secret
+LLM_PROVIDER=local
+# Optional external providers:
+# GEMINI_API_KEY=your-key
+# OPENAI_API_KEY=your-key
+# OLLAMA_BASE_URL=http://localhost:11434
+# OLLAMA_MODEL=llama3
+```
 
-**1. Launch Backend:**
+### 3. Local Development
+
+**One-Click Launchers:**
+- **Windows**: Run `requirements.bat` once, then `run_demo.bat`
+- **macOS / Linux**:
+  ```bash
+  chmod +x run_demo.sh run_demo.command
+  ./run_demo.sh
+  ```
+
+**Manual Backend & Frontend:**
 ```bash
+# Backend
 cd backend
 python -m pip install -r requirements.txt
 python -m pytest tests -v
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
 
-**2. Launch Frontend:**
-```bash
+# Frontend (in a separate terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-### Method 3: Docker Compose
+### 4. Docker Compose
 ```bash
 docker-compose up --build
 ```
+- Frontend: `http://localhost:80`
+- Backend API & Swagger Docs: `http://localhost:8000/docs`
 
----
+### 5. Build & Test Commands
+```bash
+# Run backend test suite
+cd backend && python -m pytest tests -v
 
-## 8. Credentials & Roles
-
-The system includes preconfigured Role-Based Access Control (RBAC):
-
-| Role | Username | Password | Access Level |
-|---|---|---|---|
-| **Analyst** | `analyst` | `CyberSoc2026!` | Log upload, incident investigation, citation inspector |
-| **Admin** | `admin` | `AdminMaster2026!` | Full administrative access, benchmark execution, index flush |
-
-*(A 1-click token generator is also provided in the UI for effortless evaluation!)*
-
----
-
-## 9. Project Directory Layout
-
+# Build production frontend bundle
+cd frontend && npm run build
 ```
-ru2/
+
+---
+
+## Usage Guide
+
+1. **Start the Application**: Launch via `run_demo.bat`, `./run_demo.sh`, manual `uvicorn` + `vite`, or `docker-compose up --build`.
+2. **Authenticate**: Sign in via the UI (or fetch a 1-click demo token from `GET /api/v1/auth/demo-token?role=analyst`).
+   - Demo accounts configured in `backend/app/auth.py`: `analyst` / `CyberSoc2026!` and `admin` / `AdminMaster2026!`.
+3. **Inspect Correlated Incidents**: Open the **Incident Feed** tab to view rule-flagged alerts (e.g., `192.0.2.10` brute-force + privilege escalation).
+4. **Upload Custom Logs**: Use **Log Uploader** to index `.log`, `.txt`, `.csv`, `.json`, or `.pdf` files into either `logs` or `knowledge_base`.
+5. **Run RAG Investigation**: Ask questions in **Investigation Chat** (e.g., *"Investigate brute-force attempts from 192.0.2.10"*), inspect source citations, and compare against ungrounded LLM output in **Grounding Compare**.
+6. **Run Benchmarks**: Open **Evaluation View** to execute `GET /api/v1/evaluation/benchmark` and inspect Precision, Recall, F1, and MRR metrics.
+
+---
+
+## Project Structure
+
+```text
+Cybersecurity_RAG_Assistant/
+├── .github/workflows/
+│   └── ci-cd.yml                  # GitHub Actions CI/CD workflow
 ├── backend/
 │   ├── app/
-│   │   ├── main.py              # FastAPI endpoints, CORS, routers
-│   │   ├── config.py            # Environment configurations & settings
-│   │   ├── auth.py              # JWT authentication & RBAC roles
-│   │   ├── log_parser.py        # Syslog, CSV, JSON, PDF parser + PII redaction
-│   │   ├── rules_engine.py      # Predefined cybersecurity correlation engine
-│   │   ├── vector_store.py      # ChromaDB + Persistent Hybrid Vector Store
-│   │   ├── rag_engine.py        # Grounded RAG reasoning + citation verifier
-│   │   ├── llm_service.py       # Multi-provider LLM (Local Expert / Gemini / OpenAI / Ollama)
-│   │   ├── evaluation.py        # Precision, Recall, F1, MRR benchmark suite
-│   │   └── data_generator.py    # 50-failed-logins scenario & MITRE KB generator
+│   │   ├── auth.py                # JWT authentication & RBAC roles
+│   │   ├── config.py              # Pydantic settings & thresholds
+│   │   ├── data_generator.py      # Benchmark attack logs & MITRE KB generator
+│   │   ├── evaluation.py          # Detection & retrieval benchmark suite
+│   │   ├── llm_service.py         # Local / Gemini / OpenAI / Ollama abstraction
+│   │   ├── log_parser.py          # Syslog/CSV/JSON/PDF parser & PII masker
+│   │   ├── main.py                # FastAPI app, endpoints & SPA static serving
+│   │   ├── rag_engine.py          # Grounded RAG investigation orchestrator
+│   │   ├── rules_engine.py        # Brute-force, sudo, injection & scan rules
+│   │   └── vector_store.py        # ChromaDB + hybrid vector/BM25 store
+│   ├── data/
+│   │   ├── knowledge_base/        # MITRE ATT&CK & NIST SP 800-61 reference docs
+│   │   ├── raw_logs/              # Sample auth, port-scan & web attack logs
+│   │   └── vector_db/             # Persisted vector index
 │   ├── tests/
-│   │   ├── test_rules.py        # Unit tests for detection rules
-│   │   └── test_api.py          # FastAPI endpoint integration tests
+│   │   ├── test_api.py            # FastAPI integration tests
+│   │   └── test_rules.py          # Detection rules unit tests
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── Navbar.jsx           # SOC header & status indicators
-│   │   │   ├── IncidentFeed.jsx     # Rule-correlated threat radar
-│   │   │   ├── InvestigationChat.jsx# RAG terminal with evidence inspector
-│   │   │   ├── GroundingCompare.jsx # Side-by-side RAG vs Normal LLM view
-│   │   │   ├── LogUploader.jsx      # Log & document ingestion hub
-│   │   │   ├── EvaluationView.jsx   # Empirical performance benchmarks
-│   │   │   └── CloudArchitecture.jsx# Syllabus mapping & K8s explorer
+│   │   ├── components/            # Navbar, IncidentFeed, InvestigationChat, etc.
 │   │   ├── App.jsx
-│   │   └── index.css            # Dark cybersecurity glassmorphism theme
+│   │   ├── index.css
+│   │   ├── main.jsx
+│   │   └── mockData.js
 │   ├── Dockerfile
-│   └── package.json
-├── k8s/                         # Kubernetes deployment manifests
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── k8s/
 │   ├── configmap.yaml
 │   ├── deployment.yaml
-│   ├── service.yaml
-│   └── ingress.yaml
-├── .github/workflows/
-│   └── ci-cd.yml                # CI/CD pipeline automation
-├── docker-compose.yml           # Multi-container orchestration
-└── run_demo.bat                 # One-click Windows launch script
+│   ├── ingress.yaml
+│   └── service.yaml
+├── docker-compose.yml
+├── requirements.bat
+├── run_demo.bat
+├── run_demo.command
+└── run_demo.sh
 ```
+
+---
+
+## API Documentation
+
+Interactive Swagger documentation is available at `http://localhost:8000/docs` when the backend is running.
+
+| Method | Endpoint | Purpose | Auth Required |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/login` | OAuth2 password login returning JWT token | No |
+| `GET` | `/api/v1/auth/demo-token` | Generate 1-click demo JWT (`analyst` or `admin`) | No |
+| `GET` | `/api/v1/auth/me` | Return current authenticated user profile | Yes |
+| `POST` | `/api/v1/logs/upload` | Upload and index logs or knowledge-base files | Yes |
+| `POST` | `/api/v1/logs/preload-benchmarks` | Preload benchmark attack logs & MITRE KB | Yes |
+| `GET` | `/api/v1/logs/all` | List parsed logs with optional `severity` & `limit` | Yes |
+| `GET` | `/api/v1/incidents/analyze` | Run correlation rules across ingested logs | Yes |
+| `POST` | `/api/v1/investigate` | Run grounded RAG incident investigation | Yes |
+| `GET` | `/api/v1/vector-store/stats` | Get indexed chunk/document statistics | Yes |
+| `GET` | `/api/v1/vector-store/search` | Search vector store (`query`, `top_k`, `category`) | Yes |
+| `GET` | `/api/v1/evaluation/benchmark` | Run Precision/Recall/F1/MRR evaluation suite | Yes |
+| `GET` | `/health` | Service health check (used by Docker/K8s probes) | No |
+| `GET` | `/api/v1/system/status` | System status, environment & cloud-readiness info | No |
+
+---
+
+## Configuration
+
+Environment variables read by `backend/app/config.py` and `docker-compose.yml`:
+
+| Variable | Default | Description |
+|---|---|---|
+| `JWT_SECRET` | *(dev fallback in `config.py`)* | Secret key for signing HS256 JWT tokens (override in production) |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | SentenceTransformers model name for dense embeddings |
+| `LLM_PROVIDER` | `local` | Reasoning backend: `local`, `gemini`, `openai`, or `ollama` |
+| `GEMINI_API_KEY` | `""` | API key when `LLM_PROVIDER=gemini` |
+| `OPENAI_API_KEY` | `""` | API key when `LLM_PROVIDER=openai` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server URL when `LLM_PROVIDER=ollama` |
+| `OLLAMA_MODEL` | `llama3` | Ollama model name |
+| `ENVIRONMENT` | `cloud-docker` | Runtime environment label reported by `/api/v1/system/status` |
+
+---
+
+## Future Improvements
+
+- Add persistent database storage (e.g., PostgreSQL) for user accounts and incident history instead of in-memory/file-based state.
+- Add real-time log streaming connectors (Syslog UDP/TCP, CloudWatch, or Fluent Bit).
+- Expand unit and end-to-end test coverage for `rag_engine.py`, `vector_store.py`, and frontend components.
+- Add actual UI screenshots to `docs/screenshots/` and link them in [Screenshots and Demo](#screenshots-and-demo).
+
+---
+
+## Contributing
+
+1. Fork the repository and create a feature branch:
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+2. Make your changes and run the backend test suite (`cd backend && python -m pytest tests -v`).
+3. Commit your changes with a clear message and open a Pull Request.
+
+---
+
+## License
+
+No license file (`LICENSE`) is currently included in this repository. All rights reserved by the author unless a license is added.
+
+---
+
+## Author
+
+**Prasanna Bhurke**  
+- GitHub: [@prasannapbhurke](https://github.com/prasannapbhurke)  
+- Email: prasannapbhurke@gmail.com
